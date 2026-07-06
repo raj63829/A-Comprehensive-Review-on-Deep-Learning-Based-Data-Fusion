@@ -1,0 +1,160 @@
+{% extends 'fusion/base.html' %}
+{% block title %}Dashboard — DataFusion AI{% endblock %}
+{% block page_title %}<i class="bi bi-grid-1x2 me-2"></i>Dashboard{% endblock %}
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        <div class="stat-icon" style="background:rgba(88,166,255,.15);color:#58a6ff;"><i class="bi bi-database"></i></div>
+        <div>
+          <div class="stat-value" style="color:#58a6ff;">{{ stats.total|floatformat:"0" }}</div>
+          <div class="stat-label">Total Records</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        <div class="stat-icon" style="background:rgba(63,185,80,.15);color:#3fb950;"><i class="bi bi-cpu"></i></div>
+        <div>
+          <div class="stat-value" style="color:#3fb950;">{{ runs.count }}</div>
+          <div class="stat-label">Trained Models</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        <div class="stat-icon" style="background:rgba(210,168,255,.15);color:#d2a8ff;"><i class="bi bi-lightning-charge"></i></div>
+        <div>
+          <div class="stat-value" style="color:#d2a8ff;">{{ total_preds }}</div>
+          <div class="stat-label">Predictions Made</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        <div class="stat-icon" style="background:rgba(227,179,65,.15);color:#e3b341;"><i class="bi bi-tag"></i></div>
+        <div>
+          <div class="stat-value" style="color:#e3b341;">4</div>
+          <div class="stat-label">Target Classes</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Target Distribution Pie -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-pie-chart me-2"></i>Fusion Target Distribution</div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="targetPie" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+  <!-- Sensor Status Bar -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Sensor Status Distribution</div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="sensorBar" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+  <!-- Model Performance Quick View -->
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-star me-2"></i>Model Accuracy Overview</div>
+      <div class="card-body">
+        {% if runs %}
+        {% for run in runs %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span style="font-size:.82rem;" class="mk-{{ run.model_key }}">{{ run.model_name }}</span>
+            <span style="font-size:.82rem;color:var(--accent-green);">{{ run.accuracy }}%</span>
+          </div>
+          <div class="progress"><div class="progress-bar" style="width:{{ run.accuracy }}%;background:var(--accent-blue);"></div></div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+          <i class="bi bi-cpu" style="font-size:2.5rem;display:block;margin-bottom:.5rem;"></i>
+          No models trained yet.<br>
+          <a href="{% url 'train' %}" style="color:var(--accent-blue);">Train your first model →</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Trained Models Table -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-table me-2"></i>Trained Models Summary</span>
+    <a href="{% url 'train' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus me-1"></i>Train New</a>
+  </div>
+  <div class="card-body p-0">
+    {% if runs %}
+    <table class="table table-hover mb-0">
+      <thead><tr>
+        <th class="ps-3">Model</th><th>Accuracy</th><th>Precision</th>
+        <th>Recall</th><th>F1-Score</th><th>Time (s)</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for run in runs %}
+      <tr>
+        <td class="ps-3"><span class="mk-{{ run.model_key }}">{{ run.model_name }}</span></td>
+        <td><span style="color:var(--accent-blue);font-weight:600;">{{ run.accuracy }}%</span></td>
+        <td>{{ run.precision }}%</td><td>{{ run.recall }}%</td>
+        <td><span style="color:var(--accent-green);">{{ run.f1_score }}%</span></td>
+        <td>{{ run.training_time_sec }}s</td>
+        <td>
+          <a href="{% url 'model_detail' run.pk %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-eye"></i>
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:3rem;color:var(--text-muted);">
+      No models trained. <a href="{% url 'train' %}" style="color:var(--accent-blue);">Go train models →</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const targetLabels = {{ target_labels|safe }};
+const targetValues = {{ target_values|safe }};
+const sensorLabels = {{ sensor_labels|safe }};
+const sensorValues = {{ sensor_values|safe }};
+const cols = ['#58a6ff','#f78166','#ff4444','#3fb950'];
+
+new Chart(document.getElementById('targetPie'), {
+  type: 'doughnut',
+  data: { labels: targetLabels, datasets: [{ data: targetValues, backgroundColor: cols, borderColor: '#21262d', borderWidth: 2 }] },
+  options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#8b949e', padding: 12, font: { size: 11 } } } } }
+});
+
+new Chart(document.getElementById('sensorBar'), {
+  type: 'bar',
+  data: { labels: sensorLabels, datasets: [{ data: sensorValues, backgroundColor: ['#3fb950','#e3b341','#f78166'], borderRadius: 6 }] },
+  options: { responsive: true, plugins: { legend: { display: false } },
+    scales: { x: { grid: { color: '#21262d' } }, y: { grid: { color: '#21262d' } } } }
+});
+</script>
+{% endblock %}

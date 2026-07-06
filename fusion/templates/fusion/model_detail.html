@@ -1,0 +1,73 @@
+{% extends 'fusion/base.html' %}
+{% block title %}{{ run.model_name }} — DataFusion AI{% endblock %}
+{% block page_title %}<i class="bi bi-cpu me-2 mk-{{ run.model_key }}"></i>{{ run.model_name }}{% endblock %}
+{% block content %}
+
+<div class="mb-3">
+  <a href="{% url 'train' %}" style="color:var(--text-muted);font-size:.85rem;text-decoration:none;">
+    <i class="bi bi-arrow-left me-1"></i>Back to Training
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for label,val,color in run|metrics_list %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card text-center">
+      <div style="font-size:2.2rem;font-weight:800;color:{{ color }};">{{ val }}%</div>
+      <div class="stat-label">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card text-center">
+      <div style="font-size:2.2rem;font-weight:800;color:var(--accent-yellow);">{{ run.training_time_sec }}s</div>
+      <div class="stat-label">Training Time</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-grid me-2"></i>Confusion Matrix</div>
+      <div class="card-body text-center">
+        <img src="data:image/png;base64,{{ run.confusion_matrix_img }}"
+             style="max-width:100%;border-radius:8px;" alt="Confusion Matrix">
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Metric Overview</div>
+      <div class="card-body">
+        <canvas id="metricRadar" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+new Chart(document.getElementById('metricRadar'), {
+  type: 'radar',
+  data: {
+    labels: ['Accuracy','Precision','Recall','F1-Score'],
+    datasets: [{
+      label: '{{ run.model_name }}',
+      data: [{{ run.accuracy }}, {{ run.precision }}, {{ run.recall }}, {{ run.f1_score }}],
+      backgroundColor: 'rgba(88,166,255,0.15)',
+      borderColor: '#58a6ff',
+      pointBackgroundColor: '#58a6ff',
+      pointRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: { r: { min: 0, max: 100, grid: { color: '#21262d' },
+                   pointLabels: { color: '#8b949e', font: { size: 12 } },
+                   ticks: { display: false } } },
+    plugins: { legend: { labels: { color: '#8b949e' } } }
+  }
+});
+</script>
+{% endblock %}

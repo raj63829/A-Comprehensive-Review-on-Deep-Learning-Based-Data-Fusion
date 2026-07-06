@@ -1,0 +1,61 @@
+=== Starting Training for Artificial Neural Network ===
+Loading and preprocessing active dataset...
+Splitting data into 80% train and 20% test sets (Total samples: 50000)...
+Initializing TensorFlow Keras Sequential ANN...
+Compiling ANN model with Adam optimizer and sparse crossentropy loss...
+Training Artificial Neural Network for 50 epochs (batch size 32)...
+Epoch 1/50 - loss: 0.3464 - accuracy: 92.57%
+Epoch 2/50 - loss: 0.2981 - accuracy: 94.09%
+Epoch 3/50 - loss: 0.2941 - accuracy: 94.13%
+Epoch 4/50 - loss: 0.2928 - accuracy: 94.12%
+Epoch 5/50 - loss: 0.2916 - accuracy: 94.14%
+Epoch 6/50 - loss: 0.2911 - accuracy: 94.13%
+Epoch 7/50 - loss: 0.2899 - accuracy: 94.14%
+Epoch 8/50 - loss: 0.2881 - accuracy: 94.14%
+Epoch 9/50 - loss: 0.2889 - accuracy: 94.14%
+Epoch 10/50 - loss: 0.2883 - accuracy: 94.13%
+Epoch 11/50 - loss: 0.2872 - accuracy: 94.16%
+Epoch 12/50 - loss: 0.2869 - accuracy: 94.13%
+Epoch 13/50 - loss: 0.2865 - accuracy: 94.16%
+Epoch 14/50 - loss: 0.2852 - accuracy: 94.14%
+Epoch 15/50 - loss: 0.2852 - accuracy: 94.15%
+Epoch 16/50 - loss: 0.2847 - accuracy: 94.16%
+Epoch 17/50 - loss: 0.2839 - accuracy: 94.16%
+Epoch 18/50 - loss: 0.2835 - accuracy: 94.16%
+Epoch 19/50 - loss: 0.2827 - accuracy: 94.16%
+Epoch 20/50 - loss: 0.2820 - accuracy: 94.17%
+Epoch 21/50 - loss: 0.2812 - accuracy: 94.17%
+Epoch 22/50 - loss: 0.2803 - accuracy: 94.17%
+Epoch 23/50 - loss: 0.2796 - accuracy: 94.16%
+Epoch 24/50 - loss: 0.2789 - accuracy: 94.17%
+Epoch 25/50 - loss: 0.2776 - accuracy: 94.17%
+Epoch 26/50 - loss: 0.2771 - accuracy: 94.16%
+Epoch 27/50 - loss: 0.2758 - accuracy: 94.18%
+Epoch 28/50 - loss: 0.2756 - accuracy: 94.17%
+Epoch 29/50 - loss: 0.2742 - accuracy: 94.20%
+Epoch 30/50 - loss: 0.2736 - accuracy: 94.18%
+Epoch 31/50 - loss: 0.2731 - accuracy: 94.17%
+Epoch 32/50 - loss: 0.2715 - accuracy: 94.17%
+Epoch 33/50 - loss: 0.2703 - accuracy: 94.19%
+Epoch 34/50 - loss: 0.2693 - accuracy: 94.16%
+Epoch 35/50 - loss: 0.2682 - accuracy: 94.22%
+Epoch 36/50 - loss: 0.2674 - accuracy: 94.20%
+Epoch 37/50 - loss: 0.2659 - accuracy: 94.20%
+Epoch 38/50 - loss: 0.2647 - accuracy: 94.21%
+Epoch 39/50 - loss: 0.2640 - accuracy: 94.19%
+Epoch 40/50 - loss: 0.2622 - accuracy: 94.22%
+Epoch 41/50 - loss: 0.2614 - accuracy: 94.21%
+Epoch 42/50 - loss: 0.2604 - accuracy: 94.21%
+Epoch 43/50 - loss: 0.2596 - accuracy: 94.23%
+Epoch 44/50 - loss: 0.2577 - accuracy: 94.23%
+Epoch 45/50 - loss: 0.2576 - accuracy: 94.23%
+Epoch 46/50 - loss: 0.2552 - accuracy: 94.26%
+Epoch 47/50 - loss: 0.2548 - accuracy: 94.23%
+Epoch 48/50 - loss: 0.2532 - accuracy: 94.22%
+Epoch 49/50 - loss: 0.2515 - accuracy: 94.24%
+Epoch 50/50 - loss: 0.2509 - accuracy: 94.24%
+Evaluating ANN model on test set...
+Saving trained ANN model to disk in H5 format...
+Generating confusion matrix plot...
+Results: Accuracy=93.83%, Precision=93.83%, Recall=93.83%, F1-Score=93.83%
+Training completed in 145.39 seconds.

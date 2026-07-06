@@ -1,0 +1,223 @@
+{% extends 'fusion/base.html' %}
+{% block title %}Datasets — DataFusion AI{% endblock %}
+{% block page_title %}<i class="bi bi-database me-2"></i>Dataset Management{% endblock %}
+{% block content %}
+
+<div class="row g-3 mb-4">
+  <!-- Upload Form Card -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-cloud-upload me-2"></i>Upload Dataset CSV</div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data" class="mb-4">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Select CSV File</label>
+            <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-upload me-2"></i>Upload & Parse
+          </button>
+        </form>
+
+        <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:1rem;">
+          <div style="font-size:.82rem;font-weight:600;margin-bottom:.5rem;color:var(--accent-blue);">
+            <i class="bi bi-info-circle me-1"></i>Required Columns:
+          </div>
+          <p style="font-size:.75rem;color:var(--text-muted);line-height:1.5;margin-bottom:0;">
+            Your CSV must contain the following columns:<br>
+            <code>camera_confidence</code>, <code>lidar_distance_m</code>, <code>radar_velocity_ms</code>,
+            <code>gps_latitude</code>, <code>gps_longitude</code>, <code>temperature_c</code>,
+            <code>humidity_percent</code>, <code>accelerometer_x</code>, <code>accelerometer_y</code>,
+            <code>accelerometer_z</code>, <code>sensor_status</code>, <code>fusion_target</code>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Datasets List Card -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-list-task me-2"></i>Available Datasets</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th class="ps-3">Dataset Name</th>
+                <th>Rows</th>
+                <th>Upload Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Default Option -->
+              <tr style="{% if not active_dataset %}background:rgba(88,166,255,.05);{% endif %}">
+                <td class="ps-3">
+                  <span style="font-weight:600;color:var(--text-primary);">DL_Data_Fusion_Dataset_50000.csv</span>
+                  <span class="badge bg-secondary ms-1" style="font-size:.6rem;">System Default</span>
+                </td>
+                <td>50,000</td>
+                <td>--</td>
+                <td>
+                  {% if not active_dataset %}
+                  <span class="badge bg-success" style="font-size:.7rem;">Active</span>
+                  {% else %}
+                  <span style="font-size:.78rem;color:var(--text-muted);">Inactive</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="d-flex gap-2 align-items-center">
+                    <button class="btn btn-outline-primary btn-sm py-1" onclick="previewDataset(0)" title="Preview dataset">
+                      <i class="bi bi-eye"></i>
+                    </button>
+                    {% if active_dataset %}
+                    <a href="{% url 'dataset_set_active' 0 %}" class="btn btn-primary btn-sm py-1" title="Set Active">
+                      <i class="bi bi-check-circle"></i>
+                    </a>
+                    {% else %}
+                    <span style="font-size:.8rem;color:var(--text-muted); font-style: italic;">Protected</span>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+
+              {% for ds in datasets %}
+              <tr style="{% if ds.is_active %}background:rgba(88,166,255,.05);{% endif %}">
+                <td class="ps-3" style="word-break: break-all;">{{ ds.filename }}</td>
+                <td>{{ ds.row_count }}</td>
+                <td style="font-size:.8rem;color:var(--text-muted);">{{ ds.uploaded_at|date:"M d, Y" }}</td>
+                <td>
+                  {% if ds.is_active %}
+                  <span class="badge bg-success" style="font-size:.7rem;">Active</span>
+                  {% else %}
+                  <span style="font-size:.78rem;color:var(--text-muted);">Inactive</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm py-1" onclick="previewDataset({{ ds.pk }})" title="Preview dataset">
+                      <i class="bi bi-eye"></i>
+                    </button>
+                    {% if not ds.is_active %}
+                    <a href="{% url 'dataset_set_active' ds.pk %}" class="btn btn-primary btn-sm py-1" title="Set Active">
+                      <i class="bi bi-check-circle"></i>
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'dataset_delete' ds.pk %}" class="btn btn-outline-danger btn-sm py-1" onclick="return confirm('Are you sure you want to delete this dataset?');" title="Delete">
+                      <i class="bi bi-trash"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dataset Preview Modal -->
+<div class="modal fade" id="datasetPreviewModal" tabindex="-1" aria-labelledby="datasetPreviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content" style="background:#0d1117; border:1px solid #30363d;">
+      <div class="modal-header" style="border-bottom:1px solid #30363d;">
+        <h5 class="modal-title" id="datasetPreviewModalLabel" style="color:var(--text-primary);">
+          <i class="bi bi-eye me-2"></i>Dataset Preview: <span id="preview-filename" class="text-info"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div id="preview-loading" class="text-center py-5">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+          <p class="text-muted mt-2">Reading CSV and parsing records...</p>
+        </div>
+        <div id="preview-error" class="alert alert-danger m-3" style="display:none;"></div>
+        <div id="preview-table-container" class="table-responsive" style="display:none; max-height: 500px;">
+          <table class="table table-hover table-striped mb-0" id="preview-table" style="font-size:0.8rem;">
+            <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
+              <tr id="preview-headers"></tr>
+            </thead>
+            <tbody id="preview-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid #30363d;">
+        <span class="me-auto text-muted" style="font-size:0.8rem;">Showing first 10 rows of <span id="preview-total-rows" class="text-primary font-weight-bold"></span> rows.</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const previewModal = new bootstrap.Modal(document.getElementById('datasetPreviewModal'));
+
+function previewDataset(pk) {
+  const loading = document.getElementById('preview-loading');
+  const error = document.getElementById('preview-error');
+  const container = document.getElementById('preview-table-container');
+  const filenameSpan = document.getElementById('preview-filename');
+  const totalRowsSpan = document.getElementById('preview-total-rows');
+  const headersRow = document.getElementById('preview-headers');
+  const rowsBody = document.getElementById('preview-rows');
+
+  // Reset UI
+  loading.style.display = 'block';
+  error.style.display = 'none';
+  container.style.display = 'none';
+  filenameSpan.textContent = '';
+  totalRowsSpan.textContent = '';
+  headersRow.innerHTML = '';
+  rowsBody.innerHTML = '';
+
+  previewModal.show();
+
+  fetch(`/datasets/${pk}/preview/`)
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(err => { throw new Error(err.error || 'Server error'); });
+      }
+      return response.json();
+    })
+    .then(data => {
+      loading.style.display = 'none';
+      filenameSpan.textContent = data.filename;
+      totalRowsSpan.textContent = data.total_rows.toLocaleString();
+
+      // Generate Headers
+      data.columns.forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col;
+        headersRow.appendChild(th);
+      });
+
+      // Generate Rows
+      data.data.forEach(row => {
+        const tr = document.createElement('tr');
+        data.columns.forEach(col => {
+          const td = document.createElement('td');
+          td.textContent = row[col] !== null ? row[col] : 'NaN';
+          tr.appendChild(td);
+        });
+        rowsBody.appendChild(tr);
+      });
+
+      container.style.display = 'block';
+    })
+    .catch(err => {
+      loading.style.display = 'none';
+      error.textContent = err.message;
+      error.style.display = 'block';
+    });
+}
+</script>
+{% endblock %}

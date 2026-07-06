@@ -1,0 +1,248 @@
+{% extends 'fusion/base.html' %}
+{% load fusion_tags %}
+{% block title %}Train Models — DataFusion AI{% endblock %}
+{% block page_title %}<i class="bi bi-cpu me-2"></i>Train Models{% endblock %}
+{% block content %}
+<style>
+  .model-card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid var(--border);
+    background: rgba(22, 27, 34, 0.4);
+    backdrop-filter: blur(8px);
+  }
+  .model-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent-blue);
+    box-shadow: 0 10px 25px rgba(88, 166, 255, 0.15);
+  }
+  .metric-box {
+    background: rgba(22, 27, 34, 0.6);
+    border-radius: 8px;
+    padding: 0.6rem;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: all 0.2s ease;
+  }
+  .metric-box:hover {
+    background: rgba(88, 166, 255, 0.05);
+    border-color: rgba(88, 166, 255, 0.3);
+  }
+  #console-output {
+    font-family: 'Fira Code', 'Courier New', Courier, monospace;
+    line-height: 1.6;
+  }
+</style>
+
+<div class="row mb-3">
+  <div class="col">
+    <div class="card" style="border-color:rgba(88,166,255,.3);background:rgba(88,166,255,.06);">
+      <div class="card-body py-2 d-flex align-items-center gap-3">
+        <i class="bi bi-info-circle text-primary" style="font-size:1.2rem;"></i>
+        <span style="font-size:.85rem;color:var(--text-muted);">
+          Dataset: <strong style="color:var(--text-primary);">50,000 records</strong> &bull;
+          Features: <strong style="color:var(--text-primary);">11</strong> &bull;
+          Classes: <strong style="color:var(--text-primary);">Safe, Caution, Danger, Emergency</strong> &bull;
+          Train/Test Split: <strong style="color:var(--text-primary);">80% / 20%</strong>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+{% for key, name in models_list %}
+<div class="col-md-6 col-xl-4">
+  <div class="card model-card" id="card-{{ key }}">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span class="mk-{{ key }}"><i class="bi bi-cpu me-2"></i>{{ name }}</span>
+      {% if key in existing %}
+      <span class="badge" style="background:rgba(63,185,80,.2);color:#3fb950;font-size:.7rem;">Trained</span>
+      {% else %}
+      <span class="badge" style="background:var(--bg-primary);color:var(--text-muted);font-size:.7rem;">Not Trained</span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      {% if key in existing %}
+      {% with r=existing|dictsort:"key" %}
+      {% with run=existing|get_item:key %}
+      <div class="row g-2 mb-3" id="metrics-{{ key }}">
+        <div class="col-6">
+          <div class="metric-box">
+            <div style="font-size:1.1rem;font-weight:700;color:var(--accent-blue);">{{ run.accuracy }}%</div>
+            <div style="font-size:.7rem;color:var(--text-muted);">Accuracy</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="metric-box">
+            <div style="font-size:1.1rem;font-weight:700;color:var(--accent-green);">{{ run.f1_score }}%</div>
+            <div style="font-size:.7rem;color:var(--text-muted);">F1-Score</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="metric-box">
+            <div style="font-size:1rem;font-weight:600;color:var(--accent-purple);">{{ run.precision }}%</div>
+            <div style="font-size:.7rem;color:var(--text-muted);">Precision</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="metric-box">
+            <div style="font-size:1rem;font-weight:600;color:var(--accent-yellow);">{{ run.recall }}%</div>
+            <div style="font-size:.7rem;color:var(--text-muted);">Recall</div>
+          </div>
+        </div>
+      </div>
+      {% endwith %}{% endwith %}
+      {% else %}
+      <div id="metrics-{{ key }}" style="display:none;" class="row g-2 mb-3"></div>
+      <div id="placeholder-{{ key }}" style="text-align:center;padding:1.5rem 0;color:var(--text-muted);">
+        <i class="bi bi-cpu" style="font-size:2rem;display:block;margin-bottom:.5rem;"></i>
+        Click below to start training
+      </div>
+      {% endif %}
+
+      <div id="cm-{{ key }}" class="mb-3 text-center" style="{% if key not in existing %}display:none;{% endif %}">
+        {% if key in existing %}
+        <img src="data:image/png;base64,{{ existing|get_item:key|attr:'confusion_matrix_img' }}"
+             style="max-height:180px; width:auto; max-width:100%; object-fit:contain; border-radius:8px;" alt="Confusion Matrix">
+        {% endif %}
+      </div>
+
+      <div id="progress-{{ key }}" style="display:none;margin-bottom:1rem;">
+        <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:.4rem;text-align:center;">
+          Training in progress…
+        </div>
+        <div class="progress"><div class="progress-bar progress-bar-striped progress-bar-animated"
+             style="width:100%;background:var(--accent-blue);"></div></div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-sm flex-grow-1" onclick="trainModel('{{ key }}')">
+          <i class="bi bi-play-circle me-1"></i>
+          {% if key in existing %}Re-Train{% else %}Train Model{% endif %}
+        </button>
+        {% if key in existing %}
+        <a href="{% url 'model_detail' existing|get_item:key|attr:'pk' %}"
+           class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-eye"></i>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+
+<div class="row mt-4">
+  <div class="col-12">
+    <div class="card" style="border-color:rgba(56,139,253,0.4); background:rgba(13,17,23,0.95); font-family:monospace;">
+      <div class="card-header d-flex justify-content-between align-items-center" style="border-bottom:1px solid #30363d; background:rgba(22,27,34,0.6);">
+        <span style="color:#58a6ff; font-weight:600;"><i class="bi bi-terminal me-2"></i>Live Training Console</span>
+        <button class="btn btn-sm btn-outline-secondary" onclick="clearConsole()" style="font-size:0.75rem; border-color:#30363d; color:var(--text-muted);">Clear</button>
+      </div>
+      <div class="card-body p-3">
+        <pre id="console-output" style="max-height:220px; overflow-y:auto; font-size:0.85rem; color:#c9d1d9; margin-bottom:0; white-space:pre-wrap; word-break:break-all; font-family:inherit;">Console ready. Select a model to start training...</pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CSRF = '{{ csrf_token }}';
+
+function clearConsole() {
+  const consoleOutput = document.getElementById('console-output');
+  if (consoleOutput) {
+    consoleOutput.textContent = "Console cleared. Select a model to start training...";
+  }
+}
+
+function trainModel(key) {
+  const prog = document.getElementById('progress-' + key);
+  const ph   = document.getElementById('placeholder-' + key);
+  const mBox = document.getElementById('metrics-' + key);
+  const cmDiv= document.getElementById('cm-' + key);
+  const consoleOutput = document.getElementById('console-output');
+
+  prog.style.display = 'block';
+  if (ph) ph.style.display = 'none';
+  mBox.style.display = 'none';
+  cmDiv.style.display = 'none';
+
+  if (consoleOutput) {
+    consoleOutput.textContent = "Initializing training for model: " + key + "...\n";
+  }
+
+  let logInterval = setInterval(() => {
+    fetch('/train/logs/')
+      .then(r => r.json())
+      .then(d => {
+        if (consoleOutput) {
+          consoleOutput.textContent = d.logs;
+          consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+      })
+      .catch(err => console.error("Error polling logs:", err));
+  }, 1000);
+
+  fetch('/train/run/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
+    body: 'model_key=' + key
+  })
+  .then(r => r.json())
+  .then(d => {
+    clearInterval(logInterval);
+    prog.style.display = 'none';
+    if (d.error) { 
+      alert('Error: ' + d.error); 
+      if (consoleOutput) {
+        consoleOutput.textContent += "\n\n>>> ERROR: " + d.error;
+      }
+      return; 
+    }
+
+    fetch('/train/logs/')
+      .then(r => r.json())
+      .then(ld => {
+        if (consoleOutput) {
+          consoleOutput.textContent = ld.logs + "\n\n>>> Training successful!";
+          consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+      });
+
+    mBox.innerHTML = `
+      <div class="col-6">
+        <div class="metric-box">
+          <div style="font-size:1.1rem;font-weight:700;color:var(--accent-blue);">${d.accuracy}%</div>
+          <div style="font-size:.7rem;color:var(--text-muted);">Accuracy</div></div></div>
+      <div class="col-6">
+        <div class="metric-box">
+          <div style="font-size:1.1rem;font-weight:700;color:var(--accent-green);">${d.f1_score}%</div>
+          <div style="font-size:.7rem;color:var(--text-muted);">F1-Score</div></div></div>
+      <div class="col-6">
+        <div class="metric-box">
+          <div style="font-size:1rem;font-weight:600;color:var(--accent-purple);">${d.precision}%</div>
+          <div style="font-size:.7rem;color:var(--text-muted);">Precision</div></div></div>
+      <div class="col-6">
+        <div class="metric-box">
+          <div style="font-size:1rem;font-weight:600;color:var(--accent-yellow);">${d.recall}%</div>
+          <div style="font-size:.7rem;color:var(--text-muted);">Recall</div></div></div>`;
+    mBox.style.display = 'flex'; mBox.className = 'row g-2 mb-3';
+
+    cmDiv.innerHTML = `<img src="data:image/png;base64,${d.cm_img}" style="max-height:180px; width:auto; max-width:100%; object-fit:contain; border-radius:8px;" alt="CM">`;
+    cmDiv.style.display = 'block';
+  })
+  .catch(e => { 
+    clearInterval(logInterval);
+    prog.style.display = 'none'; 
+    alert('Network error: ' + e); 
+    if (consoleOutput) {
+      consoleOutput.textContent += "\n\n>>> NETWORK ERROR: " + e;
+    }
+  });
+}
+</script>
+{% endblock %}

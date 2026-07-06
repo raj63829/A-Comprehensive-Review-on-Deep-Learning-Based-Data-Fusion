@@ -1,0 +1,132 @@
+{% extends 'fusion/base.html' %}
+{% block title %}Predict — DataFusion AI{% endblock %}
+{% block page_title %}<i class="bi bi-lightning-charge me-2"></i>Sensor Fusion Prediction{% endblock %}
+{% block content %}
+
+{% if not active_runs %}
+<div class="card text-center" style="padding:3rem;">
+  <i class="bi bi-exclamation-triangle" style="font-size:3rem;color:var(--accent-yellow);"></i>
+  <p style="margin-top:1rem;color:var(--text-muted);">No trained models available.
+    <a href="{% url 'train' %}" style="color:var(--accent-blue);">Train a model first →</a></p>
+</div>
+{% else %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-sliders me-2"></i>Sensor Input Values</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Select Model</label>
+            <select name="model_key" class="form-select">
+              {% for run in active_runs %}
+              <option value="{{ run.model_key }}">{{ run.model_name }} (Acc: {{ run.accuracy }}%)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2">
+            {% for field in form %}
+            <div class="col-md-6">
+              <label class="form-label">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div style="color:var(--danger);font-size:.75rem;">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="mt-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+              <i class="bi bi-lightning-charge me-2"></i>Run Prediction
+            </button>
+            <button type="button" class="btn btn-outline-primary" onclick="fillSample()">
+              <i class="bi bi-shuffle me-1"></i>Sample
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if result %}
+    <div class="card mb-3" style="border-color:{% if result.label == 'safe' %}#3fb950{% elif result.label == 'caution' %}#e3b341{% elif result.label == 'danger' %}#f78166{% else %}#ff4444{% endif %};">
+      <div class="card-body text-center" style="padding:2rem;">
+        <div style="font-size:3.5rem;margin-bottom:.5rem;">
+          {% if result.label == 'safe' %}✅{% elif result.label == 'caution' %}⚠️{% elif result.label == 'danger' %}🚨{% else %}🔴{% endif %}
+        </div>
+        <div style="font-size:2rem;font-weight:800;text-transform:uppercase;
+                    color:{% if result.label == 'safe' %}#3fb950{% elif result.label == 'caution' %}#e3b341{% elif result.label == 'danger' %}#f78166{% else %}#ff4444{% endif %};">
+          {{ result.label }}
+        </div>
+        <div style="color:var(--text-muted);font-size:.9rem;margin-top:.5rem;">
+          Confidence: <strong style="color:var(--text-primary);">{{ result.conf }}%</strong>
+        </div>
+        <div style="color:var(--text-muted);font-size:.8rem;">Model: {{ result.model }}</div>
+        <div class="mt-3">
+          <div class="progress" style="height:10px;">
+            <div class="progress-bar" style="width:{{ result.conf }}%;
+              background:{% if result.label == 'safe' %}#3fb950{% elif result.label == 'caution' %}#e3b341{% elif result.label == 'danger' %}#f78166{% else %}#ff4444{% endif %};"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card mb-3" style="min-height:200px;display:flex;align-items:center;justify-content:center;">
+      <div style="text-align:center;color:var(--text-muted);">
+        <i class="bi bi-lightning-charge" style="font-size:3rem;display:block;margin-bottom:.5rem;"></i>
+        Prediction result will appear here
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Predictions -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-2"></i>Recent Predictions</div>
+      <div class="card-body p-0">
+        {% if recent_preds %}
+        <table class="table mb-0">
+          <thead><tr><th class="ps-3">Label</th><th>Confidence</th><th>Model</th></tr></thead>
+          <tbody>
+          {% for p in recent_preds %}
+          <tr>
+            <td class="ps-3">
+              <span class="status-badge badge-{{ p.predicted_label }}">{{ p.predicted_label|upper }}</span>
+            </td>
+            <td>{{ p.confidence }}%</td>
+            <td style="color:var(--text-muted);font-size:.8rem;">
+              {% if p.model_used %}{{ p.model_used.model_name }}{% else %}—{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:.85rem;">No predictions yet</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+function fillSample() {
+  const samples = [
+    [0.92, 8.3, 2.1, 17.38, 78.49, 26.5, 60, 0.1, -0.02, 9.8, 'normal'],
+    [0.31, 35.2, 18.7, 17.41, 78.52, 42.0, 88, 1.8, 2.3, 7.2, 'critical'],
+    [0.65, 18.0, 8.5, 17.39, 78.47, 31.0, 72, 0.5, 0.3, 9.5, 'warning'],
+    [0.12, 55.0, 30.0, 17.36, 78.44, 50.0, 95, 4.1, 3.8, 5.0, 'critical'],
+  ];
+  const s = samples[Math.floor(Math.random() * samples.length)];
+  const fields = ['camera_confidence','lidar_distance_m','radar_velocity_ms','gps_latitude',
+                  'gps_longitude','temperature_c','humidity_percent','accelerometer_x',
+                  'accelerometer_y','accelerometer_z','sensor_status'];
+  fields.forEach((f, i) => {
+    const el = document.querySelector(`[name="${f}"]`);
+    if (el) el.value = s[i];
+  });
+}
+</script>
+{% endblock %}

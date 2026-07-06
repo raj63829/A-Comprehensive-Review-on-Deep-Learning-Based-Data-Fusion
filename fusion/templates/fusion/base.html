@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}DataFusion AI{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0d1117; --bg-secondary: #161b22; --bg-card: #21262d;
+    --border: #30363d; --text-primary: #e6edf3; --text-muted: #8b949e;
+    --accent-blue: #58a6ff; --accent-green: #3fb950; --accent-orange: #f78166;
+    --accent-purple: #d2a8ff; --accent-yellow: #e3b341;
+    --safe: #3fb950; --caution: #e3b341; --danger: #f78166; --emergency: #ff4444;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg-primary); color: var(--text-primary);
+         font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; }
+
+  /* Sidebar */
+  .sidebar { width: 240px; min-height: 100vh; background: var(--bg-secondary);
+             border-right: 1px solid var(--border); position: fixed; top: 0; left: 0;
+             z-index: 100; display: flex; flex-direction: column; }
+  .sidebar-brand { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border);
+                   display: flex; align-items: center; gap: 10px; }
+  .sidebar-brand .brand-icon { width: 36px; height: 36px; background: linear-gradient(135deg,#58a6ff,#d2a8ff);
+                                border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .sidebar-brand span { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+  .sidebar-brand small { color: var(--text-muted); font-size: 0.7rem; display: block; margin-top: 1px; }
+  .sidebar-nav { padding: 1rem 0; flex: 1; }
+  .nav-section { padding: 0.3rem 1.5rem 0.2rem; font-size: 0.65rem;
+                 color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.5rem; }
+  .sidebar a { display: flex; align-items: center; gap: 10px; padding: 0.6rem 1.5rem;
+               color: var(--text-muted); text-decoration: none; font-size: 0.88rem;
+               transition: all 0.15s; border-left: 3px solid transparent; }
+  .sidebar a:hover, .sidebar a.active { color: var(--text-primary); background: rgba(88,166,255,0.08);
+                                         border-left-color: var(--accent-blue); }
+  .sidebar a i { font-size: 1rem; width: 18px; }
+  .sidebar-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
+
+  /* Main */
+  .main-content { margin-left: 240px; min-height: 100vh; }
+  .topbar { background: var(--bg-secondary); border-bottom: 1px solid var(--border);
+            padding: 0.8rem 1.8rem; display: flex; align-items: center; justify-content: space-between; }
+  .topbar-title { font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
+  .page-body { padding: 1.8rem; }
+
+  /* Cards */
+  .card { background: var(--bg-card); border: 1px solid var(--border);
+          border-radius: 10px; overflow: hidden; }
+  .card-header { background: var(--bg-secondary); border-bottom: 1px solid var(--border);
+                 padding: 0.9rem 1.2rem; font-weight: 600; font-size: 0.88rem; color: var(--text-primary); }
+  .card-body { padding: 1.2rem; }
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border);
+               border-radius: 10px; padding: 1.2rem; }
+  .stat-card .stat-icon { width: 42px; height: 42px; border-radius: 10px;
+                           display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+  .stat-card .stat-value { font-size: 1.7rem; font-weight: 700; }
+  .stat-card .stat-label { color: var(--text-muted); font-size: 0.8rem; }
+
+  /* Metric badge */
+  .metric-pill { display: inline-flex; align-items: center; gap: 5px;
+                 background: var(--bg-secondary); border: 1px solid var(--border);
+                 border-radius: 20px; padding: 3px 10px; font-size: 0.78rem; }
+  .metric-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  /* Status badge */
+  .badge-safe      { background: rgba(63,185,80,.15);  color: var(--safe);      border: 1px solid var(--safe); }
+  .badge-caution   { background: rgba(227,179,65,.15); color: var(--caution);   border: 1px solid var(--caution); }
+  .badge-danger    { background: rgba(247,129,102,.15);color: var(--danger);    border: 1px solid var(--danger); }
+  .badge-emergency { background: rgba(255,68,68,.15);  color: var(--emergency); border: 1px solid var(--emergency); }
+  .status-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+
+  /* Buttons */
+  .btn-primary { background: var(--accent-blue); border-color: var(--accent-blue); }
+  .btn-primary:hover { background: #4191f0; border-color: #4191f0; }
+  .btn-outline-primary { color: var(--accent-blue); border-color: var(--accent-blue); }
+  .btn-outline-primary:hover { background: var(--accent-blue); }
+  .btn-sm { font-size: 0.8rem; padding: 0.3rem 0.8rem; }
+
+  /* Table */
+  .table { color: var(--text-primary); --bs-table-bg: transparent; }
+  .table th { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase;
+              letter-spacing: 0.5px; border-color: var(--border); font-weight: 500; }
+  .table td { border-color: var(--border); font-size: 0.87rem; vertical-align: middle; }
+  .table tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  /* Form */
+  .form-control, .form-select { background: var(--bg-secondary); border-color: var(--border);
+                                  color: var(--text-primary); }
+  .form-control:focus, .form-select:focus { background: var(--bg-secondary); border-color: var(--accent-blue);
+                                             color: var(--text-primary); box-shadow: 0 0 0 3px rgba(88,166,255,.15); }
+  .form-label { color: var(--text-muted); font-size: 0.82rem; }
+  .form-control::placeholder { color: #4a515a; }
+
+  /* Progress */
+  .progress { background: var(--bg-secondary); height: 6px; border-radius: 10px; }
+  .progress-bar { border-radius: 10px; }
+
+  /* Alerts */
+  .alert { border-radius: 8px; font-size: 0.87rem; }
+  .alert-danger { background: rgba(247,129,102,.12); border-color: var(--danger); color: var(--danger); }
+  .alert-success { background: rgba(63,185,80,.12); border-color: var(--safe); color: var(--safe); }
+
+  /* Model key colors */
+  .mk-rf  { color: #58a6ff; } .mk-knn { color: #3fb950; }
+  .mk-svm { color: #f78166; } .mk-dt  { color: #d2a8ff; } .mk-lr { color: #e3b341; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg-primary); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  /* Spinner */
+  .spinner-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6);
+                     display: flex; align-items: center; justify-content: center;
+                     z-index: 9999; display: none; }
+  .spinner-box { background: var(--bg-card); border: 1px solid var(--border);
+                 border-radius: 12px; padding: 2rem 3rem; text-align: center; }
+  @media(max-width:768px){
+    .sidebar{transform:translateX(-100%);} .main-content{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🔀</div>
+    <div><span>DataFusion AI</span><small>ML Classification System</small></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Main</div>
+    <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-grid-1x2"></i> Dashboard
+    </a>
+    <a href="{% url 'dataset_upload' %}" class="{% if request.resolver_match.url_name == 'dataset_upload' %}active{% endif %}">
+      <i class="bi bi-database-fill-gear"></i> Datasets
+    </a>
+    <div class="nav-section">Machine Learning</div>
+    <a href="{% url 'train' %}" class="{% if request.resolver_match.url_name == 'train' %}active{% endif %}">
+      <i class="bi bi-cpu"></i> Train Models
+    </a>
+    <a href="{% url 'compare' %}" class="{% if request.resolver_match.url_name == 'compare' %}active{% endif %}">
+      <i class="bi bi-bar-chart-line"></i> Model Comparison
+    </a>
+    <a href="{% url 'predict' %}" class="{% if request.resolver_match.url_name == 'predict' %}active{% endif %}">
+      <i class="bi bi-lightning-charge"></i> Predict
+    </a>
+    <div class="nav-section">Analytics</div>
+    <a href="{% url 'visualize' %}" class="{% if request.resolver_match.url_name == 'visualize' %}active{% endif %}">
+      <i class="bi bi-pie-chart"></i> Visualizations
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;">
+      <i class="bi bi-person-circle me-1"></i> {{ user.username }}
+    </div>
+    <a href="{% url 'logout' %}" style="color:var(--danger);font-size:.82rem;text-decoration:none;">
+      <i class="bi bi-box-arrow-right me-1"></i> Logout
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<div class="{% if user.is_authenticated %}main-content{% endif %}">
+  {% if user.is_authenticated %}
+  <div class="topbar">
+    <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+    <div style="font-size:.82rem;color:var(--text-muted);" title="{{ active_dataset_name }}">
+      <i class="bi bi-database me-1"></i>Active: {{ active_dataset_name|truncatechars:30 }} ({{ active_dataset_rows }}) &nbsp;|&nbsp;
+      <i class="bi bi-tag me-1"></i>4-Class Target
+    </div>
+  </div>
+  {% endif %}
+
+  {% if messages %}
+  <div class="px-4 pt-2">
+    {% for m in messages %}
+    <div class="alert alert-{{ m.tags }} alert-dismissible fade show" role="alert">
+      {{ m }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="{% if user.is_authenticated %}page-body{% endif %}">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+<div class="spinner-overlay" id="globalSpinner">
+  <div class="spinner-box">
+    <div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem;"></div>
+    <div id="spinnerMsg" style="color:var(--text-muted);font-size:.9rem;">Training model, please wait…</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const CHART_DEFAULTS = {
+  dark: '#0d1117', card: '#161b22',
+  grid: '#21262d', muted: '#8b949e', text: '#e6edf3',
+  colors: ['#58a6ff','#3fb950','#f78166','#d2a8ff','#e3b341','#79c0ff'],
+};
+Chart.defaults.color = CHART_DEFAULTS.muted;
+Chart.defaults.borderColor = CHART_DEFAULTS.grid;
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
